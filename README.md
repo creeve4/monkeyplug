@@ -22,17 +22,8 @@ If provided a video file for input, **monkeyplug** will attempt to process the a
 
 ## Installation
 
-Using `pip`, to install the latest [release from PyPI](https://pypi.org/project/monkeyplug/):
-
 ```
-python3 -m pip install -U monkeyplug
-```
-
-Or to install directly from GitHub:
-
-
-```
-python3 -m pip install -U 'git+https://github.com/mmguero/monkeyplug'
+python3 -m pip install -U git+https://github.com/creeve4/monkeyplug
 ```
 
 ## Prerequisites
