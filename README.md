@@ -18,9 +18,9 @@ If provided a video file for input, **monkeyplug** will attempt to process the a
 ## Installation
 
 ```
-pip install -U git+https://github.com/creeve4/monkeyplug
+pip install git+https://github.com/creeve4/monkeyplug
 
-pip install -U nvidia-cublas-cu12 nvidia-cudnn-cu12
+pip install nvidia-cublas-cu12 nvidia-cudnn-cu12
 
 pip install faster-whisper
 
@@ -42,7 +42,7 @@ Lib\site-packages\nvidia\cudnn\bin
     - a speech recognition library, either of:
         + [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (a [CTranslate2](https://github.com/OpenNMT/CTranslate2)-based reimplementation of OpenAI's [Whisper](https://github.com/openai/whisper))
 
-To install FFmpeg, use your operating system's package manager or install binaries from [ffmpeg.org](https://www.ffmpeg.org/download.html). **The Python dependencies will be installed automatically** if you are using `pip` to install monkeyplug, except for [`vosk`](https://pypi.org/project/vosk/) or [`faster-whisper`](https://pypi.org/project/faster-whisper/); as monkeyplug can work with both speech recognition engines, there is not a hard installation requirement for either until runtime.
+To install FFmpeg, use your operating system's package manager or install binaries from [ffmpeg.org](https://www.ffmpeg.org/download.html). **The Python dependencies will be installed automatically** if you are using `pip` to install monkeyplug, except for faster-whisper, nvidia-cublas-cu12, and nvidia-cudnn-cu12.
 
 ## usage
 
