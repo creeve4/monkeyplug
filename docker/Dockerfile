@@ -56,26 +56,18 @@ LABEL org.opencontainers.image.authors='mero.mero.guero@gmail.com'
 LABEL org.opencontainers.image.url='https://github.com/mmguero/monkeyplug'
 LABEL org.opencontainers.image.source='https://github.com/mmguero/monkeyplug'
 LABEL org.opencontainers.image.title='mmguero/monkeyplug'
-LABEL org.opencontainers.image.description='Dockerized monkeyplug (faster-whisper-based)'
+LABEL org.opencontainers.image.description='Dockerized monkeyplug (Whisper-based)'
 
 ENV MONKEYPLUG_MODE whisper
 ENV WHISPER_MODEL_DIR /opt/whisper_model
 
-# see https://github.com/SYSTRAN/faster-whisper for available model names (tiny.en, small, large-v3, etc.)
+# see https://github.com/openai/whisper?tab=readme-ov-file#available-models-and-languages
 ARG WHISPER_MODEL_NAME="small.en"
 ENV WHISPER_MODEL_NAME $WHISPER_MODEL_NAME
 
-# faster-whisper runs on CTranslate2, which needs cuBLAS and cuDNN 9 (CUDA 12) for GPU inference
-# (see https://github.com/SYSTRAN/faster-whisper#gpu). They are installed from pip and exposed via LD_LIBRARY_PATH.
-ENV LD_LIBRARY_PATH /usr/local/lib/python3.10/site-packages/nvidia/cublas/lib:/usr/local/lib/python3.10/site-packages/nvidia/cudnn/lib
-
-# the model is downloaded at build time into $WHISPER_MODEL_DIR (Hugging Face cache layout); at runtime the
-# container works offline from that copy and may run as an arbitrary non-root user
-RUN python3 -m pip install --no-cache faster-whisper nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*" && \
+RUN python3 -m pip install --no-cache openai-whisper && \
     mkdir -p "$WHISPER_MODEL_DIR" && \
+    cd "$WHISPER_MODEL_DIR" && \
     echo "Downloading Whisper model \"$WHISPER_MODEL_NAME\"..." && \
-    python3 -c "import os; from faster_whisper.utils import download_model; download_model(os.environ['WHISPER_MODEL_NAME'], cache_dir=os.environ['WHISPER_MODEL_DIR'])" && \
-    chmod -R a+rwX "$WHISPER_MODEL_DIR" && \
+    curl -fsSL -o ./"$WHISPER_MODEL_NAME".pt "$(curl -fsSL https://raw.githubusercontent.com/openai/whisper/main/whisper/__init__.py | grep -P "\"$WHISPER_MODEL_NAME\"\s*:\s*\"https://" | cut -d: -f2- | sed 's/^[[:space:]]*"//' | sed 's/",*$//')" && \
     echo "Finished"
-
-ENV HF_HUB_OFFLINE 1
