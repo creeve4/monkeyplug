@@ -23,8 +23,16 @@ If provided a video file for input, **monkeyplug** will attempt to process the a
 ## Installation
 
 ```
-python -m pip install -U 'git+https://github.com/creeve4/monkeyplug'
+pip install -U git+https://github.com/creeve4/monkeyplug
 
+pip install -U nvidia-cublas-cu12 nvidia-cudnn-cu12
+
+```
+
+## Add to PATH:
+```
+Lib\site-packages\nvidia\cublas\bin
+Lib\site-packages\nvidia\cudnn\bin
 ```
 
 ## Prerequisites
