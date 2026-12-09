@@ -44,11 +44,13 @@ AUDIO_DEFAULT_PARAMS_BY_FORMAT = {
     ],
     "opus": ["-c:a", "libopus", "-b:a", BIT_RATE_REPLACER, "-ar", SAMPLE_RATE_REPLACER, "-ac", CHANNELS_REPLACER],
     "ac3": ["-c:a", "ac3", "-b:a", BIT_RATE_REPLACER, "-ar", SAMPLE_RATE_REPLACER, "-ac", CHANNELS_REPLACER],
+    "eac3": ["-c:a", "eac3", "-b:a", BIT_RATE_REPLACER, "-ar", SAMPLE_RATE_REPLACER, "-ac", CHANNELS_REPLACER],
     "wav": ["-c:a", "pcm_s16le", "-ar", SAMPLE_RATE_REPLACER, "-ac", CHANNELS_REPLACER],
 }
 AUDIO_CODEC_TO_FORMAT = {
     "aac": "m4a",
     "ac3": "ac3",
+    "eac3": "eac3",
     "flac": "flac",
     "mp3": "mp3",
     "opus": "opus",
@@ -81,7 +83,7 @@ DEFAULT_VOSK_MODEL_DIR = os.getenv(
 DEFAULT_WHISPER_MODEL_DIR = os.getenv(
     "WHISPER_MODEL_DIR", os.path.join(os.path.join(os.path.join(os.path.expanduser("~"), '.cache'), 'whisper'))
 )
-DEFAULT_WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL_NAME", "small.en")
+DEFAULT_WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL_NAME", "turbo")
 DEFAULT_WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "auto")
 DEFAULT_WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "default")
 DEFAULT_CPU_THREADS = 0
