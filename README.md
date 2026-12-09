@@ -5,7 +5,7 @@
 **monkeyplug** is a little script to censor profanity in audio files (intended for podcasts, but YMMV) in a few simple steps:
 
 1. The user provides a local audio file (or a URL pointing to an audio file which is downloaded)
-2. Either [Whisper](https://openai.com/research/whisper) (via [faster-whisper](https://github.com/SYSTRAN/faster-whisper)) or the [Vosk](https://alphacephei.com/vosk/)-[API](https://github.com/alphacep/vosk-api) is used to recognize speech in the audio file (or a pre-generated transcript can be loaded)
+2. [Whisper](https://openai.com/research/whisper) (via [faster-whisper](https://github.com/SYSTRAN/faster-whisper)) is used to recognize speech in the audio file (or a pre-generated transcript can be loaded)
 3. Each recognized word is checked against a [list](./src/monkeyplug/swears.txt) of profanity or other words you'd like muted (supports text or [JSON format](./SWEARS_JSON_FORMAT.md))
 4. [`ffmpeg`](https://www.ffmpeg.org/) is used to create a cleaned audio file, muting or "bleeping" the objectional words
 5. Optionally, the transcript can be saved for reuse in future processing runs
@@ -14,11 +14,6 @@ You can then use your favorite media player to play the cleaned audio file.
 
 If provided a video file for input, **monkeyplug** will attempt to process the audio stream from the file and remultiplex it, copying the original video stream. 
 
-**monkeyplug** is part of a family of projects with similar goals:
-
-* 📼 [cleanvid](https://github.com/mmguero/cleanvid) for video files (using [SRT-formatted](https://en.wikipedia.org/wiki/SubRip#Format) subtitles)
-* 🎤 [monkeyplug](https://github.com/mmguero/monkeyplug) for audio and video files (using either [Whisper](https://openai.com/research/whisper) via [faster-whisper](https://github.com/SYSTRAN/faster-whisper) or the [Vosk](https://alphacephei.com/vosk/)-[API](https://github.com/alphacep/vosk-api) for speech recognition)
-* 📕 [montag](https://github.com/mmguero/montag) for ebooks
 
 ## Installation
 
@@ -26,6 +21,8 @@ If provided a video file for input, **monkeyplug** will attempt to process the a
 pip install -U git+https://github.com/creeve4/monkeyplug
 
 pip install -U nvidia-cublas-cu12 nvidia-cudnn-cu12
+
+pip install faster-whisper
 
 ```
 
@@ -44,9 +41,8 @@ Lib\site-packages\nvidia\cudnn\bin
     - [mutagen](https://github.com/quodlibet/mutagen)
     - a speech recognition library, either of:
         + [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (a [CTranslate2](https://github.com/OpenNMT/CTranslate2)-based reimplementation of OpenAI's [Whisper](https://github.com/openai/whisper))
-        + [vosk-api](https://github.com/alphacep/vosk-api) with a VOSK [compatible model](https://alphacephei.com/vosk/models)
 
-To install FFmpeg, use your operating system's package manager or install binaries from [ffmpeg.org](https://www.ffmpeg.org/download.html). The Python dependencies will be installed automatically if you are using `pip` to install monkeyplug, except for [`vosk`](https://pypi.org/project/vosk/) or [`faster-whisper`](https://pypi.org/project/faster-whisper/); as monkeyplug can work with both speech recognition engines, there is not a hard installation requirement for either until runtime.
+To install FFmpeg, use your operating system's package manager or install binaries from [ffmpeg.org](https://www.ffmpeg.org/download.html). **The Python dependencies will be installed automatically** if you are using `pip` to install monkeyplug, except for [`vosk`](https://pypi.org/project/vosk/) or [`faster-whisper`](https://pypi.org/project/faster-whisper/); as monkeyplug can work with both speech recognition engines, there is not a hard installation requirement for either until runtime.
 
 ## usage
 
@@ -103,11 +99,6 @@ options:
                         Dropout transition for beep (default: 0)
   --force [true|false]  Process file despite existence of embedded tag
 
-VOSK Options:
-  --vosk-model-dir <string>
-                        VOSK model directory (default: ~/.cache/vosk)
-  --vosk-read-frames-chunk <int>
-                        WAV frame chunk (default: 8000)
 
 Whisper Options:
   --whisper-model-dir <string>
@@ -117,9 +108,9 @@ Whisper Options:
   --whisper-device <string>
                         Device for inference: auto, cpu, or cuda (auto)
   --whisper-compute-type <string>
-                        Quantization/compute type, e.g. int8, float16, int8_float16 (default)
+                        Quantization/compute type, e.g. int8, float16 (default), int8_float16 
   --cpu-threads <int>, --torch-threads <int>
-                        Number of threads used for CPU inference; 0 uses the library default (0)
+                        Number of threads used for CPU inference; 0 uses the library default (all)
                         (--torch-threads is a deprecated alias)
 
 ```
