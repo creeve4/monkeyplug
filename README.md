@@ -22,10 +22,9 @@ If provided a video file for input, **monkeyplug** will attempt to process the a
 
 ## Installation
 
-Using `pip`, to install the latest [release from PyPI](https://pypi.org/project/monkeyplug/):
-
 ```
 python -m pip install -U 'git+https://github.com/creeve4/monkeyplug'
+
 ```
 
 ## Prerequisites
