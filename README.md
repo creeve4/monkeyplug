@@ -5,7 +5,7 @@
 **monkeyplug** is a little script to censor profanity in audio files (intended for podcasts, but YMMV) in a few simple steps:
 
 1. The user provides a local audio file (or a URL pointing to an audio file which is downloaded)
-2. Either [Whisper](https://openai.com/research/whisper) ([GitHub](https://github.com/openai/whisper)) or the [Vosk](https://alphacephei.com/vosk/)-[API](https://github.com/alphacep/vosk-api) is used to recognize speech in the audio file (or a pre-generated transcript can be loaded)
+2. Either [Whisper](https://openai.com/research/whisper) (via [faster-whisper](https://github.com/SYSTRAN/faster-whisper)) or the [Vosk](https://alphacephei.com/vosk/)-[API](https://github.com/alphacep/vosk-api) is used to recognize speech in the audio file (or a pre-generated transcript can be loaded)
 3. Each recognized word is checked against a [list](./src/monkeyplug/swears.txt) of profanity or other words you'd like muted (supports text or [JSON format](./SWEARS_JSON_FORMAT.md))
 4. [`ffmpeg`](https://www.ffmpeg.org/) is used to create a cleaned audio file, muting or "bleeping" the objectional words
 5. Optionally, the transcript can be saved for reuse in future processing runs
@@ -17,7 +17,7 @@ If provided a video file for input, **monkeyplug** will attempt to process the a
 **monkeyplug** is part of a family of projects with similar goals:
 
 * 📼 [cleanvid](https://github.com/mmguero/cleanvid) for video files (using [SRT-formatted](https://en.wikipedia.org/wiki/SubRip#Format) subtitles)
-* 🎤 [monkeyplug](https://github.com/mmguero/monkeyplug) for audio and video files (using either [Whisper](https://openai.com/research/whisper) or the [Vosk](https://alphacephei.com/vosk/)-[API](https://github.com/alphacep/vosk-api) for speech recognition)
+* 🎤 [monkeyplug](https://github.com/mmguero/monkeyplug) for audio and video files (using either [Whisper](https://openai.com/research/whisper) via [faster-whisper](https://github.com/SYSTRAN/faster-whisper) or the [Vosk](https://alphacephei.com/vosk/)-[API](https://github.com/alphacep/vosk-api) for speech recognition)
 * 📕 [montag](https://github.com/mmguero/montag) for ebooks
 
 ## Installation
@@ -25,14 +25,7 @@ If provided a video file for input, **monkeyplug** will attempt to process the a
 Using `pip`, to install the latest [release from PyPI](https://pypi.org/project/monkeyplug/):
 
 ```
-python3 -m pip install -U monkeyplug
-```
-
-Or to install directly from GitHub:
-
-
-```
-python3 -m pip install -U 'git+https://github.com/mmguero/monkeyplug'
+python -m pip install -U 'git+https://github.com/creeve4/monkeyplug'
 ```
 
 ## Prerequisites
@@ -43,10 +36,10 @@ python3 -m pip install -U 'git+https://github.com/mmguero/monkeyplug'
 * Python 3
     - [mutagen](https://github.com/quodlibet/mutagen)
     - a speech recognition library, either of:
-        + [Whisper](https://github.com/openai/whisper)
+        + [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (a [CTranslate2](https://github.com/OpenNMT/CTranslate2)-based reimplementation of OpenAI's [Whisper](https://github.com/openai/whisper))
         + [vosk-api](https://github.com/alphacep/vosk-api) with a VOSK [compatible model](https://alphacephei.com/vosk/models)
 
-To install FFmpeg, use your operating system's package manager or install binaries from [ffmpeg.org](https://www.ffmpeg.org/download.html). The Python dependencies will be installed automatically if you are using `pip` to install monkeyplug, except for [`vosk`](https://pypi.org/project/vosk/) or [`openai-whisper`](https://pypi.org/project/openai-whisper/); as monkeyplug can work with both speech recognition engines, there is not a hard installation requirement for either until runtime.
+To install FFmpeg, use your operating system's package manager or install binaries from [ffmpeg.org](https://www.ffmpeg.org/download.html). The Python dependencies will be installed automatically if you are using `pip` to install monkeyplug, except for [`vosk`](https://pypi.org/project/vosk/) or [`faster-whisper`](https://pypi.org/project/faster-whisper/); as monkeyplug can work with both speech recognition engines, there is not a hard installation requirement for either until runtime.
 
 ## usage
 
@@ -114,33 +107,15 @@ Whisper Options:
                         Whisper model directory (~/.cache/whisper)
   --whisper-model-name <string>
                         Whisper model name (base.en)
-  --torch-threads <int>
-                        Number of threads used by torch for CPU inference (0)
+  --whisper-device <string>
+                        Device for inference: auto, cpu, or cuda (auto)
+  --whisper-compute-type <string>
+                        Quantization/compute type, e.g. int8, float16, int8_float16 (default)
+  --cpu-threads <int>, --torch-threads <int>
+                        Number of threads used for CPU inference; 0 uses the library default (0)
+                        (--torch-threads is a deprecated alias)
 
 ```
-
-### Docker
-
-Alternately, a [Dockerfile](./docker/Dockerfile) is provided to allow you to run monkeyplug in Docker. You can pull one of the following images:
-
-* [VOSK](https://alphacephei.com/vosk/models)
-    - oci.guero.org/monkeyplug:vosk-small
-    - oci.guero.org/monkeyplug:vosk-large
-* [Whisper](https://github.com/openai/whisper?tab=readme-ov-file#available-models-and-languages)
-    - oci.guero.org/monkeyplug:whisper-tiny.en
-    - oci.guero.org/monkeyplug:whisper-tiny
-    - oci.guero.org/monkeyplug:whisper-base.en
-    - oci.guero.org/monkeyplug:whisper-base
-    - oci.guero.org/monkeyplug:whisper-small.en
-    - oci.guero.org/monkeyplug:whisper-small
-    - oci.guero.org/monkeyplug:whisper-medium.en
-    - oci.guero.org/monkeyplug:whisper-medium
-    - oci.guero.org/monkeyplug:whisper-large-v1
-    - oci.guero.org/monkeyplug:whisper-large-v2
-    - oci.guero.org/monkeyplug:whisper-large-v3
-    - oci.guero.org/monkeyplug:whisper-large
-
-then run [`monkeyplug-docker.sh`](./docker/monkeyplug-docker.sh) inside the directory where your audio files are located.
 
 ## Transcript Workflow
 

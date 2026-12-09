@@ -82,7 +82,9 @@ DEFAULT_WHISPER_MODEL_DIR = os.getenv(
     "WHISPER_MODEL_DIR", os.path.join(os.path.join(os.path.join(os.path.expanduser("~"), '.cache'), 'whisper'))
 )
 DEFAULT_WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL_NAME", "small.en")
-DEFAULT_TORCH_THREADS = 0
+DEFAULT_WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "auto")
+DEFAULT_WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "default")
+DEFAULT_CPU_THREADS = 0
 
 ###################################################################################################
 script_name = os.path.basename(__file__)
@@ -855,11 +857,11 @@ class VoskPlugger(Plugger):
 
 #################################################################################
 class WhisperPlugger(Plugger):
+    """Speech recognition via faster-whisper (https://github.com/SYSTRAN/faster-whisper)"""
+
     debug = False
     model = None
-    torch = None
     whisper = None
-    transcript = None
 
     def __init__(
         self,
@@ -869,7 +871,7 @@ class WhisperPlugger(Plugger):
         iSwearsFileSpec,
         mDir,
         mName,
-        torchThreads,
+        cpuThreads,
         outputJson,
         inputTranscript=None,
         saveTranscript=False,
@@ -889,23 +891,25 @@ class WhisperPlugger(Plugger):
         beepDropTransition=BEEP_DROPOUT_TRANSITION_DEFAULT,
         force=False,
         dbug=False,
+        device=DEFAULT_WHISPER_DEVICE,
+        computeType=DEFAULT_WHISPER_COMPUTE_TYPE,
     ):
         self.whisper = None
         self.model = None
-        self.torch = None
 
         # Only load model if we're actually going to transcribe (no input transcript provided)
         if not inputTranscript:
-            if torchThreads > 0:
-                self.torch = mmguero.dynamic_import("torch", "torch", debug=dbug)
-                if self.torch:
-                    self.torch.set_num_threads(torchThreads)
-
-            self.whisper = mmguero.dynamic_import("whisper", "openai-whisper", debug=dbug)
+            self.whisper = mmguero.dynamic_import("faster_whisper", "faster-whisper", debug=dbug)
             if not self.whisper:
-                raise Exception("Unable to initialize Whisper API")
+                raise Exception("Unable to initialize faster-whisper API")
 
-            self.model = self.whisper.load_model(mName, download_root=mDir)
+            self.model = self.whisper.WhisperModel(
+                mName,
+                device=device,
+                compute_type=computeType,
+                cpu_threads=max(cpuThreads or 0, 0),
+                download_root=mDir,
+            )
             if not self.model:
                 raise Exception(f"Unable to load Whisper model {mName} in {mDir}")
 
@@ -941,6 +945,7 @@ class WhisperPlugger(Plugger):
             else:
                 mmguero.eprint(f'Model directory: {mDir}')
                 mmguero.eprint(f'Model name: {mName}')
+                mmguero.eprint(f'Device: {device}, compute type: {computeType}, CPU threads: {cpuThreads}')
 
     def __del__(self):
         super().__del__()
@@ -948,14 +953,21 @@ class WhisperPlugger(Plugger):
     def RecognizeSpeech(self):
         self.wordList.clear()
 
-        self.transcript = self.model.transcribe(word_timestamps=True, audio=self.inputFileSpec)
-        if self.transcript and ('segments' in self.transcript):
-            for segment in self.transcript['segments']:
-                if 'words' in segment:
-                    for word in segment['words']:
-                        word['word'] = word['word'].strip()
-                        word['scrub'] = scrubword(word['word']) in self.swearsMap
-                        self.wordList.append(word)
+        # faster-whisper returns a lazy generator of segments (plus metadata); the actual
+        # transcription happens as the generator is consumed, so it must be iterated fully.
+        segments, _ = self.model.transcribe(self.inputFileSpec, word_timestamps=True)
+        for segment in segments:
+            for word in segment.words or []:
+                text = word.word.strip()
+                self.wordList.append(
+                    {
+                        'word': text,
+                        'start': word.start,
+                        'end': word.end,
+                        'probability': word.probability,
+                        'scrub': scrubword(text) in self.swearsMap,
+                    }
+                )
 
         if self.debug:
             mmguero.eprint(json.dumps(self.wordList))
@@ -1244,12 +1256,30 @@ def RunMonkeyPlug():
         help=f"Whisper model name ({DEFAULT_WHISPER_MODEL_NAME})",
     )
     whisperArgGroup.add_argument(
+        "--whisper-device",
+        dest="whisperDevice",
+        metavar="<string>",
+        type=str,
+        default=DEFAULT_WHISPER_DEVICE,
+        help=f"Device for inference: auto, cpu, or cuda ({DEFAULT_WHISPER_DEVICE})",
+    )
+    whisperArgGroup.add_argument(
+        "--whisper-compute-type",
+        dest="whisperComputeType",
+        metavar="<string>",
+        type=str,
+        default=DEFAULT_WHISPER_COMPUTE_TYPE,
+        help=f"Quantization/compute type, e.g. int8, float16, int8_float16 ({DEFAULT_WHISPER_COMPUTE_TYPE})",
+    )
+    whisperArgGroup.add_argument(
+        "--cpu-threads",
         "--torch-threads",
-        dest="torchThreads",
+        dest="cpuThreads",
         metavar="<int>",
         type=int,
-        default=DEFAULT_TORCH_THREADS,
-        help=f"Number of threads used by torch for CPU inference ({DEFAULT_TORCH_THREADS})",
+        default=DEFAULT_CPU_THREADS,
+        help=f"Number of threads used for CPU inference; 0 uses the library default ({DEFAULT_CPU_THREADS}). "
+        "--torch-threads is a deprecated alias",
     )
 
     try:
@@ -1305,7 +1335,7 @@ def RunMonkeyPlug():
             args.swears,
             args.whisperModelDir,
             args.whisperModelName,
-            args.torchThreads,
+            args.cpuThreads,
             args.outputJson,
             inputTranscript=args.inputTranscript,
             saveTranscript=args.saveTranscript,
@@ -1325,6 +1355,8 @@ def RunMonkeyPlug():
             beepDropTransition=args.beepDropTransition,
             force=args.forceDespiteTag,
             dbug=args.debug,
+            device=args.whisperDevice,
+            computeType=args.whisperComputeType,
         )
     else:
         raise ValueError(f"Unsupported speech recognition engine {args.speechRecMode}")

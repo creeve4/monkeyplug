@@ -18,6 +18,10 @@ classifiers = [
     "Topic :: Multimedia :: Sound/Audio :: Speech"
 ]
 dependencies = [
+    # faster-whisper (installed on demand for whisper mode) decodes audio with PyAV, and faster-whisper<=1.2.1
+    # passes av.open(metadata_errors=...), which PyAV 19 removed. Remove this cap once faster-whisper
+    # releases a version containing SYSTRAN/faster-whisper#1495.
+    "av>=11,<19",
     "mmguero>=2.2.3",
     "mutagen==1.48.1",
     "requests==2.34.2"
