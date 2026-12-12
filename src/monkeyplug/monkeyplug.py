@@ -84,9 +84,9 @@ DEFAULT_WHISPER_MODEL_DIR = os.getenv(
     "WHISPER_MODEL_DIR", os.path.join(os.path.join(os.path.join(os.path.expanduser("~"), '.cache'), 'whisper'))
 )
 DEFAULT_WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL_NAME", "turbo")
-DEFAULT_WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "auto")
-## change "int8_float16" to "default" for GPUs > Turing
-DEFAULT_WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8_float16")
+DEFAULT_WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "cuda")
+## change "int8_float32" to "default" for GPUs > Turing
+DEFAULT_WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8_float32")
 DEFAULT_CPU_THREADS = 0
 
 ###################################################################################################
