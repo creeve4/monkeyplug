@@ -83,7 +83,7 @@ DEFAULT_VOSK_MODEL_DIR = os.getenv(
 DEFAULT_WHISPER_MODEL_DIR = os.getenv(
     "WHISPER_MODEL_DIR", os.path.join(os.path.join(os.path.join(os.path.expanduser("~"), '.cache'), 'whisper'))
 )
-DEFAULT_WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL_NAME", "turbo")
+DEFAULT_WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL_NAME", "large-v2")
 DEFAULT_WHISPER_DEVICE = os.getenv("WHISPER_DEVICE", "cuda")
 ## change "int8_float32" to "default" for GPUs > Turing
 DEFAULT_WHISPER_COMPUTE_TYPE = os.getenv("WHISPER_COMPUTE_TYPE", "int8_float32")
@@ -958,7 +958,22 @@ class WhisperPlugger(Plugger):
 
         # faster-whisper returns a lazy generator of segments (plus metadata); the actual
         # transcription happens as the generator is consumed, so it must be iterated fully.
-        segments, _ = self.model.transcribe(self.inputFileSpec, word_timestamps=True)
+        segments, _ = self.model.transcribe(
+            self.inputFileSpec,
+            word_timestamps=True,
+            beam_size=5,
+            best_of=5,                          # Try multiple decodings
+            temperature=0.0,                    # Most deterministic, best for accuracy
+            patience=2.0,                       # Beam search patienc, how long before pruning
+            vad_filter=True,                    # Ignores non-speech audio (music, explosions, ambient noise)
+            vad_parameters=dict(
+                threshold=0.2,                  # Default = 0.5; lower catches quieter dialogue
+                min_silence_duration_ms=300     # Splits segments cleanly between dialogue lines
+                ),
+            no_speech_threshold=0.6,            # Default = 0.6; Raise for noisy audio
+            condition_on_previous_text=True,
+            language="en",
+        )
         for segment in segments:
             for word in segment.words or []:
                 text = word.word.strip()
