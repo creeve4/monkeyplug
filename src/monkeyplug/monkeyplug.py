@@ -961,16 +961,7 @@ class WhisperPlugger(Plugger):
         segments, _ = self.model.transcribe(
             self.inputFileSpec,
             word_timestamps=True,
-            beam_size=5,
-            best_of=5,                          # Try multiple decodings
-            temperature=0.0,                    # Most deterministic, best for accuracy
-            patience=2.0,                       # Beam search patienc, how long before pruning
-            vad_filter=True,                    # Ignores non-speech audio (music, explosions, ambient noise)
-            vad_parameters=dict(
-                threshold=0.2,                  # Default = 0.5; lower catches quieter dialogue
-                min_silence_duration_ms=300     # Splits segments cleanly between dialogue lines
-                ),
-            no_speech_threshold=0.6,            # Default = 0.6; Raise for noisy audio
+            no_speech_threshold=0.8,            # Default = 0.6; Raise for noisy audio
             condition_on_previous_text=True,
             language="en",
         )
